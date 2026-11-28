@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BizIntel - Live Business Intelligence</title>
+<style>
+:root{--bg:#05070a;--g:#00ff9c;--c:#22d3ee;--tx:#d6f5e8;--mut:#7fa595;--card:rgba(8,16,14,.72);--bd:rgba(0,255,156,.35);--red:#ff4d6d;--amb:#ffc247}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#bg{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+.scan{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+main,header,.ticker,nav{position:relative;z-index:2}
+.ticker{overflow:hidden;white-space:nowrap;border-bottom:1px solid var(--bd);background:rgba(0,0,0,.6);padding:6px 0;color:var(--g);font-size:12px}
+.ticker div{display:inline-block;padding-left:100%;animation:tk 60s linear infinite}
+@keyframes tk{to{transform:translateX(-100%)}}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;background:rgba(0,0,0,.55);border-bottom:1px solid var(--bd)}
+nav a{color:var(--mut);text-decoration:none;padding:4px 10px;border:1px solid transparent;border-radius:4px}
+nav a:hover{color:var(--g);border-color:var(--bd)}
+.hero{min-height:48vh;display:flex;flex-direction:column;justify-content:center;padding:40px 18px;max-width:900px;margin:0 auto}
+h1{font-size:clamp(34px,7vw,72px);margin:0;color:var(--g);text-shadow:0 0 18px rgba(0,255,156,.6);letter-spacing:-1px}
+h1:hover{animation:gl .35s steps(2) infinite}
+@keyframes gl{0%{text-shadow:3px 0 var(--red),-3px 0 var(--c)}50%{text-shadow:-3px 0 var(--red),3px 0 var(--c);transform:translateX(2px)}100%{text-shadow:2px 2px var(--c)}}
+.sub{color:var(--c);min-height:1.6em;font-size:16px;margin:12px 0 26px}
+.sub::after{content:"▋";animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.term{display:flex;gap:8px;border:1px solid var(--bd);background:var(--card);backdrop-filter:blur(8px);border-radius:8px;padding:8px;box-shadow:0 0 24px rgba(0,255,156,.12)}
+.term span{color:var(--g);padding:8px 0 8px 8px}
+.term input{flex:1;min-width:0;background:none;border:0;color:var(--tx);font:inherit;outline:none}
+button{font:inherit;background:var(--g);color:#001a0f;border:0;border-radius:5px;padding:8px 16px;font-weight:700;cursor:pointer}
+button:hover{box-shadow:0 0 16px var(--g)}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button.ghost{background:none;color:var(--g);border:1px solid var(--bd)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.chip{background:none;color:var(--c);border:1px solid var(--bd);padding:3px 10px;border-radius:14px;font-size:12px;font-weight:400}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:8px;padding:16px;transition:box-shadow .2s}
+.card:hover{box-shadow:0 0 22px rgba(0,255,156,.25)}
+.kpi b{display:block;font-size:22px;color:var(--g)}
+.kpi small{color:var(--mut)}
+h2{color:var(--g);font-size:18px;margin:36px 0 12px;font-weight:700}
+h2::before{content:"> ";color:var(--c)}
+h3{margin:0 0 10px;font-size:14px;color:var(--c)}
+.mut{color:var(--mut)}
+.warn{color:var(--amb)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.log{background:#02050480;border:1px solid var(--bd);border-radius:8px;padding:12px;height:150px;overflow:auto;color:var(--g);font-size:12px;white-space:pre-wrap}
+/* friendly status box */
+.status{padding:16px 18px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.6;min-height:110px;max-height:240px;overflow:auto}
+.status .big{font-size:17px;font-weight:700;color:var(--g);margin-bottom:6px}
+.status p{margin:4px 0}
+.status .ok{color:var(--g)}
+.status .wait{color:var(--c)}
+.status .bad{color:var(--amb)}
+.agents{display:flex;align-items:stretch;flex-wrap:wrap}
+.agent{flex:1;min-width:200px}
+.agent .st{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--mut);color:var(--mut);display:inline-block}
+.agent.running .st{color:var(--amb);border-color:var(--amb);animation:bl 1s steps(1) infinite}
+.agent.done .st{color:var(--g);border-color:var(--g)}
+.agent.fail .st{color:var(--red);border-color:var(--red)}
+.agent.running{box-shadow:0 0 22px rgba(255,194,71,.35)}
+.link{width:46px;align-self:center;height:2px;background:linear-gradient(90deg,var(--g),var(--c));box-shadow:0 0 10px var(--g)}
+@media(max-width:700px){.link{width:2px;height:24px;margin:0 auto}}
+.chartbox{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.legend div{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tw{overflow-x:auto}
+th,td{text-align:left;padding:8px;border-bottom:1px solid rgba(0,255,156,.18);vertical-align:top}
+th{color:var(--c);white-space:nowrap}
+a{color:var(--c)}
+.thumb{float:right;max-width:110px;border-radius:6px;margin:0 0 8px 12px;border:1px solid var(--bd)}
+.bar{display:grid;grid-template-columns:120px 1fr 60px;gap:8px;align-items:center;margin:6px 0;font-size:12px}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:10px;background:var(--c);border-radius:3px;box-shadow:0 0 8px var(--c)}
+.bar.me i{background:var(--g);box-shadow:0 0 8px var(--g)}
+.meter{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--red),var(--amb),var(--g));position:relative;margin:16px 0 10px}
+.meter i{position:absolute;top:-4px;width:4px;height:18px;background:#fff;box-shadow:0 0 8px #fff;transition:left 1s}
+.swot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.swot{grid-template-columns:1fr}}
+.swot div{border:1px solid var(--bd);border-radius:6px;padding:10px;font-size:12.5px}
+.swot b{display:block;color:var(--g);margin-bottom:4px}
+.tag{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#111}
+.H{background:var(--red)}.M{background:var(--amb)}.L{background:var(--c)}
+ul{padding-left:18px;margin:6px 0}
+li{margin-bottom:8px}
+.drop{border:2px dashed var(--bd);border-radius:8px;padding:26px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.on{border-color:var(--g);color:var(--g)}
+@media print{#bg,.scan,nav,.ticker,.term,button,.chips{display:none}body{background:#fff;color:#000}.card{border-color:#999;background:#fff}a{color:#00f}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><div class="scan"></div>
+<div class="ticker"><div id="tick">LIVE FEED: type a company name and press Analyze ...</div></div>
+<nav>
+  <a href="#agents">Steps</a><a href="#out">Overview</a><a href="#comp">Competitors</a><a href="#trends">Trends</a>
+  <a href="#news">News</a><a href="#strategy">Strategy</a><a href="#swot">SWOT</a><a href="#sources">Sources</a><a href="#docs">Documents</a>
+</nav>
+
+<header class="hero">
+  <h1>BizIntel</h1>
+  <div class="sub" id="typed"></div>
+  <div class="term"><span>&gt;</span><input id="q" placeholder="e.g. Infosys, Zomato, Tata Motors" aria-label="Company name"><button id="run">Analyze</button></div>
+  <div class="chips" id="examples"></div>
+  <div class="chips" id="alts"></div>
+</header>
+
+<main class="wrap">
+  <h2 id="agents">How we build your report</h2>
+  <div class="agents">
+    <div class="card agent" id="a1"><h3>1. Company info</h3><small class="mut">Who they are, size and revenue</small><br><span class="st">Waiting</span></div><div class="link"></div>
+    <div class="card agent" id="a2"><h3>2. Competitors</h3><small class="mut">Similar companies to compare with</small><br><span class="st">Waiting</span></div><div class="link"></div>
+    <div class="card agent" id="a3"><h3>3. News &amp; trends</h3><small class="mut">Headlines and public interest</small><br><span class="st">Waiting</span></div>
+  </div>
+  <div class="card status" id="log" style="margin-top:14px" aria-live="polite">
+    <div class="big">👋 Ready when you are</div>
+    <p class="mut">Type a company name above and press <b>Analyze</b>. We’ll collect public information, competitors, news and trends. It takes about 10 to 30 seconds.</p>
+  </div>
+
+  <div id="out" hidden>
+    <h2>Overview</h2>
+    <div class="card" id="overview"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card tw"><h3>Facts (Wikidata)</h3><table id="facts"></table></div>
+
+    <h2 id="comp">Competitors (same industry)</h2>
+    <div class="grid">
+      <div class="card"><h3>Workforce share vs peers</h3><div class="chartbox"><svg id="pie" width="190" height="190" viewBox="-100 -100 200 200"></svg><div class="legend" id="legend"></div></div><small class="mut">Share of total employees among the companies shown. Source: Wikidata.</small></div>
+      <div class="card"><h3>Employees by company</h3><div id="bars"></div><small class="mut" id="barsNote"></small></div>
+      <div class="card tw" style="grid-column:1/-1"><h3>Peer table</h3><table id="ptable"></table></div>
+    </div>
+
+    <h2 id="trends">Trends</h2>
+    <div class="grid">
+      <div class="card"><h3 id="revTitle">Reported revenue</h3><svg id="revChart" viewBox="0 0 300 170" width="100%"></svg><small class="mut" id="revNote"></small></div>
+      <div class="card"><h3>Public interest (Wikipedia views per month)</h3><svg id="viewChart" viewBox="0 0 300 170" width="100%"></svg><small class="mut" id="viewNote"></small></div>
+      <div class="card"><h3>Momentum meter</h3><div class="meter"><i id="mark" style="left:50%"></i></div><div id="momText" class="mut"></div><small class="mut">Rule-based score from revenue growth and public interest. Not a prediction.</small></div>
+    </div>
+
+    <h2 id="news">Latest news</h2>
+    <div class="card"><ul id="newsList"></ul><small class="mut" id="newsNote"></small></div>
+
+    <h2>Quick insights</h2>
+    <div class="card"><ul id="insights"></ul><small class="mut">Calculated from the data above.</small></div>
+
+    <h2 id="strategy">Strategy recommendations</h2>
+    <div class="card"><ul id="strat" style="list-style:none;padding:0"></ul><small class="mut">Auto-generated from simple rules on the real numbers above. Not professional advice.</small></div>
+
+    <h2 id="swot">SWOT</h2>
+    <div class="card"><div class="swot" id="swotGrid"></div><small class="mut">Auto-generated from the real numbers above.</small></div>
+
+    <h2 id="sources">Sources</h2>
+    <div class="card"><ul id="sourceList"></ul><small class="mut" id="stamp"></small>
+      <p><button class="ghost" onclick="window.print()">Print / Save PDF</button> <button class="ghost" id="dl">Download JSON</button></p></div>
+  </div>
+
+  <h2 id="docs">Document analyzer (runs locally in your browser)</h2>
+  <div class="grid">
+    <div class="card"><div class="drop" id="drop" tabindex="0">Drop a TXT or CSV file here<br><small>or click to choose</small></div><input type="file" id="file" hidden accept=".txt,.csv"></div>
+    <div class="log" id="dlog" style="height:auto;min-height:110px">No file added yet. Drop a TXT or CSV file on the left and the results will show here.</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const compact = n => new Intl.NumberFormat('en', {notation:'compact', maximumFractionDigits:2}).format(n);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- 3D background ---------- */
+(function () { try {
+  const r = new THREE.WebGLRenderer({canvas:$('#bg'), alpha:true, antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 200); cam.position.z = 32;
+  const N = 110, pts = [], R = 20, G = new THREE.Group(); sc.add(G);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * 2 - 1, t = Math.random() * 6.283, s = Math.sqrt(1 - u * u), rr = R * (.75 + Math.random() * .35);
+    pts.push(new THREE.Vector3(rr * s * Math.cos(t), rr * u, rr * s * Math.sin(t)));
+  }
+  G.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({color:0x00ff9c, size:.55})));
+  const lp = []; for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (pts[i].distanceTo(pts[j]) < 6.5) lp.push(pts[i], pts[j]);
+  G.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({color:0x22d3ee, transparent:true, opacity:.28})));
+  const grid = new THREE.GridHelper(160, 40, 0x00ff9c, 0x0a4d36); grid.position.y = -24; grid.material.transparent = true; grid.material.opacity = .35; sc.add(grid);
+  let mx = 0, my = 0, off = 0, run = true;
+  addEventListener('mousemove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  document.addEventListener('visibilitychange', () => { run = !document.hidden; if (run) loop(); });
+  function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+  function loop() {
+    if (!run) return; requestAnimationFrame(loop);
+    G.rotation.y += .0018; G.rotation.x = Math.sin(Date.now() / 9000) * .15;
+    off = (off + .05) % 4; grid.position.z = off;
+    cam.position.x += (mx * 8 - cam.position.x) * .03; cam.position.y += (-my * 5 - cam.position.y) * .03; cam.lookAt(0, 0, 0);
+    r.render(sc, cam);
+  }
+  loop();
+} catch (e) {} })();
+
+/* ---------- nav, typing, example chips ---------- */
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); const t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({behavior:'smooth', block:'start'});
+}));
+(async () => { const t = 'Real public data. Real sources. Better business decisions.'; for (const c of t) { $('#typed').textContent += c; await sleep(35); } })();
+['Infosys', 'Zomato', 'Tata Motors', 'Swiggy', 'Reliance Industries'].forEach(n => {
+  const b = document.createElement('button'); b.className = 'chip'; b.textContent = n;
+  b.onclick = () => { $('#q').value = n; analyze(n); }; $('#examples').appendChild(b);
+});
+
+/* ---------- helpers ---------- */
+let sources = [];
+const addSource = (label, url) => { if (!sources.some(s => s.url === url)) sources.push({label, url}); };
+function log(m, t = 'wait') { const l = $('#log'); l.insertAdjacentHTML('beforeend', `<p class="${t}">${esc(m)}</p>`); l.scrollTop = 1e6; }
+function resetLog(name) { $('#log').innerHTML = `<div class="big">🔎 Analyzing “${esc(name)}”…</div><p class="mut">This usually takes 10 to 30 seconds.</p>`; }
+const LABELS = {idle:'Waiting', running:'Working…', done:'Done ✔', fail:'No data found'};
+function setAgent(id, st) { const el = $(id); el.className = 'card agent ' + (st === 'idle' ? '' : st); el.querySelector('.st').textContent = LABELS[st]; }
+async function getJSON(url, ms = 20000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, {signal:ac.signal}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  catch (e) { console.warn('BizIntel request failed:', url, e); throw e; }
+  finally { clearTimeout(t); }
+}
+async function sparql(q) { return (await getJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 30000)).results.bindings; }
+const val = (b, k) => b[k] ? b[k].value : null;
+const isName = v => v && !/^Q\d+$/.test(v);
+
+/* Quick internet check: can this page reach Wikipedia at all? */
+async function canReachInternet() {
+  try { await getJSON('https://en.wikipedia.org/api/rest_v1/page/summary/Wikipedia', 10000); return true; }
+  catch (e) { return false; }
+}
+
+/* ---------- Wikidata queries ---------- */
+const factsQuery = q => `SELECT ?inc ?web ?hqLabel ?ceoLabel ?countryLabel ?indLabel WHERE{
+  VALUES ?c {wd:${q}}
+  OPTIONAL{?c wdt:P571 ?inc} OPTIONAL{?c wdt:P856 ?web} OPTIONAL{?c wdt:P159 ?hq}
+  OPTIONAL{?c p:P169 ?cs. ?cs ps:P169 ?ceo. FILTER NOT EXISTS{?cs pq:P582 ?e}}
+  OPTIONAL{?c wdt:P17 ?country} OPTIONAL{?c wdt:P452 ?ind}
+  SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}
+}LIMIT 60`;
+const employeesQuery = q => `SELECT ?emp ?t WHERE{wd:${q} p:P1128 ?s. ?s ps:P1128 ?emp. OPTIONAL{?s pq:P585 ?t}} ORDER BY DESC(?t) LIMIT 1`;
+const revenueQuery = q => `SELECT ?t ?rev ?uLabel WHERE{
+  wd:${q} p:P2139 ?s. ?s psv:P2139 ?v. ?v wikibase:quantityAmount ?rev; wikibase:quantityUnit ?u.
+  ?s pq:P585 ?t.
+  SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}
+}ORDER BY ?t`;
+const peersQuery = (q, same) => `SELECT ?p ?pLabel (MAX(?emp) AS ?e) (SAMPLE(?w) AS ?site) WHERE{
+  wd:${q} wdt:P452 ?i. ?p wdt:P452 ?i. FILTER(?p != wd:${q})
+  ${same ? `wd:${q} wdt:P17 ?cn. ?p wdt:P17 ?cn.` : ''}
+  ?p wdt:P1128 ?emp.
+  OPTIONAL{?p wdt:P856 ?w}
+  SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}
+}GROUP BY ?p ?pLabel ORDER BY DESC(?e) LIMIT 40`;
+
+/* ---------- parsers ---------- */
+function parseFacts(rows) {
+  const f = {inc:null, web:null, industry:new Set(), ceo:new Set(), hq:new Set(), country:new Set()};
+  rows.forEach(b => {
+    if (b.inc && !f.inc) f.inc = b.inc.value;
+    if (b.web && !f.web) f.web = b.web.value;
+    [['industry','indLabel'],['ceo','ceoLabel'],['hq','hqLabel'],['country','countryLabel']].forEach(([k, l]) => { const v = val(b, l); if (isName(v)) f[k].add(v); });
+  });
+  return f;
+}
+function currencySymbol(label) {
+  const l = (label || '').toLowerCase();
+  if (l.includes('united states dollar')) return 'US$'; if (l.includes('indian rupee')) return '₹';
+  if (l === 'euro') return '€'; if (l.includes('pound sterling')) return '£'; if (l.includes('yen')) return '¥';
+  return label ? label + ' ' : '';
+}
+function parseRevenue(rows) {
+  const by = {}; let unit = '';
+  rows.forEach(b => { const y = +b.t.value.slice(0, 4), v = +b.rev.value; if (!isNaN(y) && !isNaN(v)) { if (!by[y] || v > by[y]) by[y] = v; unit = unit || val(b, 'uLabel'); } });
+  const pts = Object.keys(by).map(y => ({y:+y, v:by[y]})).sort((a, b) => a.y - b.y).slice(-8);
+  return pts.length ? {pts, cur:currencySymbol(unit)} : null;
+}
+function parsePeers(rows) {
+  const seen = new Set(), out = [];
+  rows.forEach(b => {
+    const id = b.p.value.split('/').pop(), name = val(b, 'pLabel');
+    if (seen.has(id) || !isName(name)) return; seen.add(id);
+    out.push({id, name, emp:+b.e.value, site:val(b, 'site')});
+  });
+  return out.slice(0, 6);
+}
+
+/* ---------- fetchers ---------- */
+async function getPeers(qid) {
+  let p = parsePeers(await sparql(peersQuery(qid, true)));
+  if (p.length < 3) p = parsePeers(await sparql(peersQuery(qid, false)));
+  return p;
+}
+async function getViews(title) {
+  const end = new Date(); end.setDate(1); const start = new Date(end); start.setMonth(start.getMonth() - 24);
+  const f = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + '0100';
+  const u = 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' + encodeURIComponent(title.replace(/ /g, '_')) + '/monthly/' + f(start) + '/' + f(end);
+  return (await getJSON(u)).items.map(i => ({m:i.timestamp.slice(0, 4) + '-' + i.timestamp.slice(4, 6), v:i.views}));
+}
+async function getNews(term) {
+  try {
+    const u = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent('"' + term + '" sourcelang:english') + '&mode=artlist&maxrecords=10&format=json&sort=datedesc&timespan=3months';
+    const d = await getJSON(u, 25000);
+    const items = (d.articles || []).map(x => ({title:x.title, url:x.url, domain:x.domain, date:x.seendate ? x.seendate.slice(0, 4) + '-' + x.seendate.slice(4, 6) + '-' + x.seendate.slice(6, 8) : ''}));
+    return {items, from:'GDELT Project', link:'https://www.gdeltproject.org/'};
+  } catch (e) {
+    log('Main news source is busy. Trying a backup…', 'bad');
+    const d = await getJSON('https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=10&query=' + encodeURIComponent(term));
+    const items = d.hits.map(h => ({title:h.title, url:h.url || 'https://news.ycombinator.com/item?id=' + h.objectID, domain:'news.ycombinator.com', date:(h.created_at || '').slice(0, 10)}));
+    return {items, from:'Hacker News (fallback, mostly tech news)', link:'https://hn.algolia.com/'};
+  }
+}
+
+/* ---------- charts ---------- */
+function lineChart(sel, labels, values, fmt) {
+  const h = 170, max = Math.max(...values, 1), n = values.length;
+  const p = values.map((v, i) => [20 + (n > 1 ? i * 260 / (n - 1) : 130), h - 26 - v / max * (h - 56)]);
+  const step = Math.ceil(n / 6);
+  let s = `<path d="M${p.map(q => q.join(' ')).join('L')}" fill="none" stroke="#00ff9c" stroke-width="2.5" style="filter:drop-shadow(0 0 5px #00ff9c)"/>`;
+  p.forEach((q, i) => {
+    s += `<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#fff"/>`;
+    if (i % step === 0 || i === n - 1) s += `<text x="${q[0]}" y="${h - 8}" fill="#7fa595" font-size="9" text-anchor="middle">${esc(labels[i])}</text>`;
+    if (n <= 8 || i === n - 1) s += `<text x="${q[0]}" y="${q[1] - 8}" fill="#d6f5e8" font-size="9" text-anchor="middle">${esc(fmt(values[i]))}</text>`;
+  });
+  $(sel).innerHTML = s;
+}
+const COLORS = ['#00ff9c', '#22d3ee', '#ffc247', '#ff4d6d', '#a78bfa', '#ffffff', '#7a8f88'];
+function pieChart(data) {
+  const tot = data.reduce((s, d) => s + d.v, 0); let a = -Math.PI / 2, h = '';
+  data.forEach((d, i) => {
+    const frac = d.v / tot, b = a + frac * 2 * Math.PI;
+    if (frac > 0.999) h += `<circle r="90" fill="${COLORS[i]}" fill-opacity=".8" stroke="#fff"/>`;
+    else {
+      const x1 = 90 * Math.cos(a), y1 = 90 * Math.sin(a), x2 = 90 * Math.cos(b), y2 = 90 * Math.sin(b);
+      h += `<path d="M0 0L${x1} ${y1}A90 90 0 ${frac > .5 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${COLORS[i]}" fill-opacity=".75" stroke="#fff" stroke-width="1.5"/>`;
+    }
+    a = b;
+  });
+  h += '<circle r="42" fill="#05070a" stroke="#fff" stroke-width="1.2"/>';
+  $('#pie').innerHTML = h;
+  $('#legend').innerHTML = data.map((d, i) => `<div><i style="background:${COLORS[i]}"></i>${esc(d.name)} ${(d.v / tot * 100).toFixed(1)}%</div>`).join('');
+}
+
+/* ---------- main flow ---------- */
+let busy = false, LAST = null;
+async function analyze(name, exactTitle) {
+  name = (name || '').trim();
+  if (busy || name.length < 2) return;
+  busy = true; $('#run').disabled = true; sources = [];
+  ['#a1', '#a2', '#a3'].forEach(i => setAgent(i, 'idle'));
+  resetLog(name); $('#alts').innerHTML = ''; $('#out').hidden = true;
+  $('#agents').scrollIntoView({behavior:'smooth'});
+  const D = {query:name, fetchedAt:new Date(), wiki:null, qid:null, facts:null, emp:null, rev:null, peers:null, views:null, news:null, alts:[]};
+  try {
+    /* Step 0: is the internet reachable? */
+    if (!(await canReachInternet())) {
+      ['#a1', '#a2', '#a3'].forEach(i => setAgent(i, 'fail'));
+      $('#log').innerHTML = `<div class="big" style="color:var(--amb)">⚠ Can’t connect to the data sources</div>
+        <p class="bad">This page couldn’t reach Wikipedia, so no report can be built right now.</p>
+        <p class="mut">Try this:</p>
+        <p>1. Check that your internet / Wi-Fi is working.</p>
+        <p>2. Open this file directly in Chrome or Safari in its own tab (double-click it, or use VS Code Live Server). Don’t view it inside a preview window.</p>
+        <p>3. Press <b>Analyze</b> again.</p>`;
+      busy = false; $('#run').disabled = false; return;
+    }
+
+    /* Step 1: company info */
+    setAgent('#a1', 'running');
+    let title = exactTitle;
+    try {
+      const s = await getJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(name) + '&srlimit=6&format=json&origin=*');
+      D.alts = s.query.search.map(r => r.title); if (!title && D.alts.length) title = D.alts[0];
+    } catch (e) { log('Couldn’t search Wikipedia right now. Please try again.', 'bad'); }
+    if (title) {
+      try {
+        const s = await getJSON('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+        if (s.type === 'disambiguation') log('There are several pages with this name. Please pick one from the “Did you mean” buttons above.', 'bad');
+        else {
+          D.wiki = s; D.qid = /^Q\d+$/.test(s.wikibase_item || '') ? s.wikibase_item : null;
+          addSource('Wikipedia: ' + s.title, s.content_urls ? s.content_urls.desktop.page : 'https://en.wikipedia.org/');
+          log('✔ Found the company page: ' + s.title, 'ok');
+        }
+      } catch (e) { log('Couldn’t load the company summary.', 'bad'); }
+    } else log('No Wikipedia page found. This may be a small or private business. We’ll still look for news.', 'bad');
+    if (D.qid) {
+      addSource('Wikidata: ' + D.qid, 'https://www.wikidata.org/wiki/' + D.qid);
+      log('Collecting facts, employee numbers and revenue…');
+      const [f, e, r] = await Promise.allSettled([sparql(factsQuery(D.qid)), sparql(employeesQuery(D.qid)), sparql(revenueQuery(D.qid))]);
+      if (f.status === 'fulfilled') D.facts = parseFacts(f.value); else log('Some company facts couldn’t be loaded.', 'bad');
+      if (e.status === 'fulfilled' && e.value[0]) D.emp = {n:+e.value[0].emp.value, y:e.value[0].t ? e.value[0].t.value.slice(0, 4) : null};
+      if (r.status === 'fulfilled') D.rev = parseRevenue(r.value); else log('Revenue history couldn’t be loaded.', 'bad');
+    }
+    setAgent('#a1', D.wiki ? 'done' : 'fail');
+
+    /* Steps 2 and 3 in parallel */
+    const newsTerm = D.wiki ? D.wiki.title.replace(/\s*\(.*?\)\s*/g, '').trim() : name;
+    const a2 = (async () => {
+      setAgent('#a2', 'running');
+      if (!D.qid) { log('No competitor data is available for this company.', 'bad'); setAgent('#a2', 'fail'); return; }
+      try { D.peers = await getPeers(D.qid); addSource('Wikidata Query Service (peers)', 'https://query.wikidata.org/'); log('✔ Found ' + D.peers.length + ' competitors.', 'ok'); setAgent('#a2', D.peers.length ? 'done' : 'fail'); }
+      catch (e) { log('Couldn’t load competitors right now.', 'bad'); setAgent('#a2', 'fail'); }
+    })();
+    const a3 = (async () => {
+      setAgent('#a3', 'running'); let ok = false;
+      if (D.wiki) {
+        try { D.views = await getViews(D.wiki.title); addSource('Wikimedia Pageviews', 'https://pageviews.wmcloud.org/?project=en.wikipedia.org&pages=' + encodeURIComponent(D.wiki.title.replace(/ /g, '_'))); ok = true; log('✔ Public interest data loaded.', 'ok'); }
+        catch (e) { log('Public interest data isn’t available.', 'bad'); }
+      }
+      try { D.news = await getNews(newsTerm); addSource('News: ' + D.news.from, D.news.link); ok = ok || D.news.items.length > 0; log('✔ Found ' + D.news.items.length + ' news articles.', 'ok'); }
+      catch (e) { log('Couldn’t load news right now.', 'bad'); }
+      setAgent('#a3', ok ? 'done' : 'fail');
+    })();
+    await Promise.all([a2, a3]);
+    LAST = D;
+    if (render(D)) log('🎉 All done! Scroll down to see your report.', 'ok');
+  } catch (e) { console.error(e); log('Something went wrong. Please try again.', 'bad'); }
+  busy = false; $('#run').disabled = false;
+}
+
+/* ---------- analysis (rule-based, from real numbers only) ---------- */
+function analyse(D) {
+  const m = {cagr:null, lastGrowth:null, interest:null, rank:null, total:null, topPeer:null, revPerEmp:null, news:D.news ? D.news.items.length : null};
+  if (D.rev && D.rev.pts.length >= 2) {
+    const a = D.rev.pts[0], b = D.rev.pts[D.rev.pts.length - 1], yrs = b.y - a.y;
+    if (yrs > 0 && a.v > 0) m.cagr = (Math.pow(b.v / a.v, 1 / yrs) - 1) * 100;
+    const p = D.rev.pts[D.rev.pts.length - 2]; if (p.v > 0) m.lastGrowth = (b.v / p.v - 1) * 100;
+    if (D.emp && D.emp.n > 0) m.revPerEmp = b.v / D.emp.n;
+  }
+  if (D.views && D.views.length >= 6) {
+    const l = D.views.slice(-3).reduce((s, x) => s + x.v, 0), p = D.views.slice(-6, -3).reduce((s, x) => s + x.v, 0);
+    if (p > 0) m.interest = (l / p - 1) * 100;
+  }
+  if (D.emp && D.peers && D.peers.length) { m.rank = D.peers.filter(p => p.emp > D.emp.n).length + 1; m.total = D.peers.length + 1; m.topPeer = D.peers[0]; }
+  let score = null;
+  if (m.cagr != null || m.interest != null) score = clamp(50 + clamp(m.cagr || 0, -20, 20) * 1.25 + clamp(m.interest || 0, -50, 50) * .5, 0, 100);
+  m.score = score;
+  return m;
+}
+
+/* ---------- render (returns true if a report was shown) ---------- */
+function render(D) {
+  const w = D.wiki, F = D.facts;
+  if (!w && !(D.news && D.news.items.length)) { log('We couldn’t find this company. Check the spelling or try a better-known name.', 'bad'); return false; }
+  $('#out').hidden = false;
+  const M = analyse(D);
+
+  const alts = D.alts.filter(t => !w || t !== w.title);
+  if (alts.length) {
+    $('#alts').innerHTML = '<span class="mut">Did you mean:</span>';
+    alts.forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => analyze(D.query, t); $('#alts').appendChild(b); });
+  }
+
+  $('#overview').innerHTML = w
+    ? `${w.thumbnail ? `<img class="thumb" src="${esc(safeUrl(w.thumbnail.source))}" alt="">` : ''}<h3>${esc(w.title)}</h3><p class="mut">${esc(w.description || '')}</p><p>${esc(w.extract || '')}</p><small class="mut">Source: Wikipedia (CC BY-SA)</small>`
+    : `<h3>${esc(D.query)}</h3><p class="warn">No Wikipedia page found, showing news only.</p>`;
+
+  const lastRev = D.rev ? D.rev.pts[D.rev.pts.length - 1] : null;
+  const lastViews = D.views && D.views.length > 1 ? D.views[D.views.length - 2].v : null;
+  const age = F && F.inc && /^\d{4}/.test(F.inc) ? new Date().getFullYear() - (+F.inc.slice(0, 4)) : null;
+  const K = [
+    ['Employees', D.emp ? compact(D.emp.n) + (D.emp.y ? ' (' + D.emp.y + ')' : '') : 'N/A'],
+    ['Latest revenue', lastRev ? D.rev.cur + compact(lastRev.v) + ' (' + lastRev.y + ')' : 'N/A'],
+    ['Founded', F && F.inc ? F.inc.slice(0, 4) + (age != null ? ' (' + age + ' yrs)' : '') : 'N/A'],
+    ['Competitors found', D.peers ? D.peers.length : 'N/A'],
+    ['News (3 months)', D.news ? D.news.items.length : 'N/A'],
+    ['Wiki views (last month)', lastViews != null ? compact(lastViews) : 'N/A']
+  ];
+  $('#kpis').innerHTML = K.map(k => `<div class="card kpi"><small>${esc(k[0])}</small><b>${esc(k[1])}</b></div>`).join('');
+
+  const rows = [];
+  if (F) {
+    if (F.inc) rows.push(['Founded', esc(F.inc.slice(0, 10))]);
+    if (F.country.size) rows.push(['Country', esc([...F.country].slice(0, 3).join(', '))]);
+    if (F.hq.size) rows.push(['Headquarters', esc([...F.hq].slice(0, 3).join(', '))]);
+    if (F.industry.size) rows.push(['Industry', esc([...F.industry].slice(0, 5).join(', '))]);
+    if (F.ceo.size) rows.push(['CEO', esc([...F.ceo].slice(0, 3).join(', '))]);
+    if (F.web) rows.push(['Website', `<a href="${esc(safeUrl(F.web))}" target="_blank" rel="noopener noreferrer">${esc(F.web)}</a>`]);
+  }
+  $('#facts').innerHTML = rows.length ? rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('') : '<tr><td class="mut">No structured facts found.</td></tr>';
+
+  /* competitors */
+  const bars = [];
+  if (D.emp && w) bars.push({name:w.title, emp:D.emp.n, me:true});
+  (D.peers || []).forEach(p => bars.push({name:p.name, emp:p.emp}));
+  bars.sort((a, b) => b.emp - a.emp);
+  const mx = Math.max(...bars.map(b => b.emp), 1);
+  $('#bars').innerHTML = bars.length ? bars.map(b => `<div class="bar${b.me ? ' me' : ''}"><span title="${esc(b.name)}">${esc(b.name)}</span><span><i style="width:${Math.max(2, b.emp / mx * 100)}%"></i></span><span>${compact(b.emp)}</span></div>`).join('') : '<span class="mut">No competitor data found.</span>';
+  $('#barsNote').textContent = bars.length ? 'Peers = same-industry companies in Wikidata that have employee numbers (same country first, otherwise global).' : '';
+  if (bars.length >= 2) pieChart(bars.map(b => ({name:b.name, v:b.emp}))); else { $('#pie').innerHTML = ''; $('#legend').innerHTML = '<span class="mut">Not enough peer data.</span>'; }
+  $('#ptable').innerHTML = D.peers && D.peers.length
+    ? '<tr><th>Company</th><th>Employees</th><th>Links</th></tr>' + D.peers.map(p => `<tr><td>${esc(p.name)}</td><td>${compact(p.emp)}</td><td><a href="https://www.wikidata.org/wiki/${esc(p.id)}" target="_blank" rel="noopener noreferrer">Wikidata</a>${p.site ? ` · <a href="${esc(safeUrl(p.site))}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}</td></tr>`).join('')
+    : '<tr><td class="mut">No peers found.</td></tr>';
+
+  /* trends */
+  if (D.rev && D.rev.pts.length >= 2) {
+    $('#revTitle').textContent = 'Reported revenue (' + (D.rev.cur || 'currency per Wikidata') + ')';
+    lineChart('#revChart', D.rev.pts.map(p => p.y), D.rev.pts.map(p => p.v), compact);
+    $('#revNote').textContent = 'Source: Wikidata. Figures can be a few years old.';
+  } else { $('#revChart').innerHTML = ''; $('#revNote').textContent = 'No revenue history found (common for private or small companies).'; }
+  if (D.views && D.views.length >= 2) {
+    lineChart('#viewChart', D.views.map(v => v.m), D.views.map(v => v.v), compact);
+    $('#viewNote').textContent = 'Source: Wikimedia. This shows interest, not sales.';
+  } else { $('#viewChart').innerHTML = ''; $('#viewNote').textContent = 'No page view data found.'; }
+  if (M.score != null) {
+    $('#mark').style.left = M.score + '%';
+    $('#momText').textContent = (M.score >= 60 ? 'Positive' : M.score >= 40 ? 'Neutral' : 'Negative') + ' momentum · ' + Math.round(M.score) + '/100';
+  } else { $('#mark').style.left = '50%'; $('#momText').textContent = 'Not enough data to score.'; }
+
+  /* news */
+  if (D.news && D.news.items.length) {
+    $('#newsList').innerHTML = D.news.items.map(n => `<li><a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><br><small class="mut">${esc(n.domain)} · ${esc(n.date)}</small></li>`).join('');
+    $('#newsNote').textContent = 'Source: ' + D.news.from + '. Results are matched by keyword, so check relevance.';
+    $('#tick').textContent = D.news.items.map(n => '▲ ' + n.title).join('     ') + '     ';
+  } else { $('#newsList').innerHTML = ''; $('#newsNote').textContent = 'No recent news found. The news service may be busy, try again later.'; }
+
+  /* insights */
+  const I = [];
+  if (M.cagr != null) { const a = D.rev.pts[0], b = D.rev.pts[D.rev.pts.length - 1]; I.push(`Revenue growth (CAGR) ${a.y} to ${b.y}: <b>${M.cagr.toFixed(1)}%</b> per year`); }
+  if (M.lastGrowth != null) I.push(`Latest year revenue change: <b>${M.lastGrowth.toFixed(1)}%</b>`);
+  if (M.revPerEmp != null) I.push(`Revenue per employee (approx): <b>${D.rev.cur}${compact(M.revPerEmp)}</b>`);
+  if (M.rank != null) I.push(`Headcount rank: <b>#${M.rank}</b> of ${M.total} companies in this list`);
+  if (M.interest != null) I.push(`Public interest, last 3 months vs previous 3: <b>${M.interest.toFixed(1)}%</b>`);
+  $('#insights').innerHTML = I.length ? I.map(x => `<li>${x}</li>`).join('') : '<li class="mut">Not enough data for insights.</li>';
+
+  /* strategy (rules) */
+  const S = [];
+  if (M.cagr != null && M.cagr < 0) S.push(['H', 'Fix the revenue decline', `Revenue shrank ${M.cagr.toFixed(1)}% per year in the data`, 'Review product mix, pricing and costs']);
+  if (M.cagr != null && M.cagr >= 10) S.push(['M', 'Protect and scale the growth', `Revenue grows ${M.cagr.toFixed(1)}% per year`, 'Invest in capacity and key talent']);
+  if (M.interest != null && M.interest < -10) S.push(['M', 'Rebuild public attention', `Wikipedia interest fell ${Math.abs(M.interest).toFixed(1)}% recently`, 'Plan a visible launch, campaign or PR push']);
+  if (M.interest != null && M.interest > 10) S.push(['L', 'Convert rising interest into customers', `Interest rose ${M.interest.toFixed(1)}% recently`, 'Add clear calls to action on the website']);
+  if (M.rank != null && M.rank > 1 && M.topPeer) S.push(['M', 'Benchmark against the largest peer', `${M.topPeer.name} has ${compact(M.topPeer.emp)} employees`, 'Compare its products, pricing and markets']);
+  if (D.news && D.news.items.length) S.push(['L', 'Read the latest headlines for context', `${D.news.items.length} recent articles found`, 'Look for risks, partnerships and regulation news']);
+  $('#strat').innerHTML = S.length ? S.map(s => `<li style="margin-bottom:12px"><span class="tag ${s[0]}">${{H:'High', M:'Medium', L:'Low'}[s[0]]}</span> <b>${esc(s[1])}</b><br><small class="mut">Why: ${esc(s[2])}<br>Next step: ${esc(s[3])}</small></li>`).join('') : '<li class="mut">Not enough data for recommendations.</li>';
+
+  /* SWOT (rules) */
+  const sw = {Strengths:[], Weaknesses:[], Opportunities:[], Threats:[]};
+  if (M.cagr != null && M.cagr > 5) sw.Strengths.push(`Revenue growing ${M.cagr.toFixed(1)}% per year`);
+  if (M.rank != null && M.rank <= 2) sw.Strengths.push(`Top ${M.rank} by headcount among listed peers`);
+  if (M.interest != null && M.interest > 5) sw.Strengths.push('Public interest is rising');
+  if (M.cagr != null && M.cagr < 0) sw.Weaknesses.push(`Revenue declining ${Math.abs(M.cagr).toFixed(1)}% per year`);
+  if (M.rank != null && M.rank > 3) sw.Weaknesses.push(`Rank #${M.rank} by headcount among peers`);
+  if (M.interest != null && M.interest < -5) sw.Weaknesses.push('Public interest is falling');
+  if (M.interest != null && M.interest > 5) sw.Opportunities.push('Growing attention can be turned into customers');
+  if (D.news && D.news.items.length >= 5) sw.Opportunities.push('Active news coverage gives visibility');
+  if (M.rank != null && M.rank > 1) sw.Opportunities.push('Room to gain share from larger peers');
+  if (M.rank != null && M.rank > 1 && M.topPeer) sw.Threats.push(`Larger rival: ${M.topPeer.name}`);
+  if (D.peers && D.peers.length >= 5) sw.Threats.push('Crowded industry with many comparable companies');
+  if (M.cagr != null && M.cagr < 0) sw.Threats.push('Falling revenue may weaken investor and customer confidence');
+  $('#swotGrid').innerHTML = Object.entries(sw).map(([k, v]) => `<div><b>${k}</b>${v.length ? v.map(x => '• ' + esc(x)).join('<br>') : '<span class="mut">Not enough data</span>'}</div>`).join('');
+
+  $('#sourceList').innerHTML = sources.map(s => `<li><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('');
+  $('#stamp').textContent = 'Data fetched: ' + D.fetchedAt.toLocaleString();
+  $('#out').scrollIntoView({behavior:'smooth'});
+  return true;
+}
+
+/* ---------- events ---------- */
+$('#run').onclick = () => analyze($('#q').value);
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') analyze($('#q').value); });
+$('#dl').onclick = () => {
+  if (!LAST) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({...LAST, sources}, null, 2)], {type:'application/json'}));
+  a.download = 'bizintel-' + LAST.query.replace(/\W+/g, '_') + '.json'; a.click();
+};
+
+/* ---------- document analyzer (local only) ---------- */
+const drop = $('#drop'), file = $('#file');
+drop.onclick = () => file.click(); drop.onkeydown = e => { if (e.key === 'Enter') file.click(); };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); analyzeDoc(e.dataTransfer.files[0]); };
+file.onchange = () => analyzeDoc(file.files[0]);
+async function analyzeDoc(f) {
+  if (!f) return; const o = $('#dlog');
+  o.textContent = '> loading ' + f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
+  const t = await f.text();
+  if (/\.csv$/i.test(f.name)) {
+    const rows = t.trim().split(/\r?\n/).map(r => r.split(',')), head = rows[0], body = rows.slice(1);
+    o.textContent += '\n> rows: ' + body.length + ', columns: ' + head.length;
+    head.forEach((h, i) => {
+      const nums = body.map(r => parseFloat(r[i])).filter(x => !isNaN(x));
+      if (nums.length && nums.length > body.length * .7) { const s = nums.reduce((a, b) => a + b, 0); o.textContent += '\n[' + h + '] sum=' + s.toFixed(2) + ' avg=' + (s / nums.length).toFixed(2) + ' min=' + Math.min(...nums) + ' max=' + Math.max(...nums); }
+    });
+    o.textContent += '\n> note: simple CSV parser (quoted commas are not supported).';
+  } else {
+    const words = t.toLowerCase().match(/[a-z']{4,}/g) || [];
+    const stop = new Set('that this with from have they will your been were what when which their there about would could should these those into than then them also more most some such only over very just like'.split(' '));
+    const c = {}; words.forEach(w => { if (!stop.has(w)) c[w] = (c[w] || 0) + 1; });
+    const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    o.textContent += '\n> words: ' + words.length + '\n> top keywords: ' + top.map(x => x[0] + '(' + x[1] + ')').join(', ');
+  }
+}
+</script>
+</body>
+</html>
