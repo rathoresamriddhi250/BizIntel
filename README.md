@@ -6,7 +6,8 @@ BizIntel is a browser-based business intelligence dashboard that gathers publicl
 
 ## Live Demo
 
-**[Open BizIntel](https://bizintel-sam-531d.vercel.app)**
+**[Open BizIntel](https://bizintel-sam-531d.vercel.app)**  
+**[Open BizIntel (alternate link)](https://bizintel-sam-531d.vercel.app/?utm_source)**
 
 ## Features
 
